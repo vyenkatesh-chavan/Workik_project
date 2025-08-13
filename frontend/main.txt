@@ -1,0 +1,158 @@
+import axios from "axios";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+// async function fetchRepoNames() {
+//   try {
+//     const response = await axios.get("https://api.github.com/users/vyenkatesh-chavan/repos");
+//     const repoNames = response.data.map(repo => repo.name);
+//     return repoNames;
+//   } catch (err) {
+//     throw new Error("Failed to fetch repositories.");
+//   }
+// }
+async function fetchRepoNames(username) {
+  try {
+    const response = await axios.get(`https://api.github.com/users/${username}/repos`);
+    const repoNames = response.data.map(repo => repo.name);
+    return repoNames;
+  } catch (err) {
+    throw new Error(`Failed to fetch repositories for user: ${username}`);
+  }
+}
+import express from "express";
+const app=express();
+import cors from "cors";
+
+app.use(cors());
+app.use(express.json());
+// app.get("/", async (req, res) => {
+//   const username = req.params.username;
+
+//   try {
+//     const response = await axios.get(`https://api.github.com/users/${username}/repos`);
+//     const repoNames = response.data.map(repo => ({
+//       name: repo.name,
+//       url: repo.html_url,
+//     }));
+//     res.json(repoNames);
+//   } catch (err) {
+//     res.status(500).json({ error: "Failed to fetch repositories" });
+//   }
+// });
+// async function fetchRepoFiles() {
+//   const url = `https://api.github.com/repos/vyenkatesh-chavan/pthon_mini/contents
+
+
+// `;
+
+//   try {
+//     const response = await axios.get(url, {
+//       headers: {
+//         Accept: "application/vnd.github.v3+json"
+//       }
+//     });
+
+//     // response.data is an array of file/folder objects
+//     const files = response.data.map((item) => ({
+//       name: item.name,
+//       path: item.path,
+//       type: item.type, // "file" or "dir"
+//     }));
+
+//     return files;
+//   } catch (err) {
+//     console.error(err.message);
+//     throw new Error("Failed to fetch file structure.");
+//   }
+// }
+//import axios from "axios";
+
+// const owner = "vyenkatesh-chavan";
+// const repo = "pthon_mini";
+// const branch = "main";
+// const filePath = "gusses the word/main.py";
+
+// // Dynamically generate the raw URL
+// const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`;
+
+// async function fetchFileCode() {
+//   try {
+//     const response = await axios.get(rawUrl);
+//     const code = response.data;
+
+//     console.log("Code content:\n", code);
+//     return code;
+//   } catch (error) {
+//     console.error("Failed to fetch code:", error.message);
+//     throw new Error("Could not load file content.");
+//   }
+// }
+//import axios from "axios";
+
+
+const owner = "vyenkatesh-chavan";
+const repo = "pthon_mini";
+const branch = "main";
+const filePath = "gusses the word/main.py";
+const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`;
+
+// Gemini API key
+const API_KEY = "AIzaSyDIxYLzYWYYRv_Me8ALPfxAYCo6GmU6d2I"
+// Initialize Gemini
+const genAI = new GoogleGenerativeAI(API_KEY);
+
+async function fetchFileCode() {
+  try {
+    const response = await axios.get(rawUrl);
+    return response.data; // Python code
+  } catch (error) {
+    console.error("Failed to fetch code:", error.message);
+    throw new Error("Could not load file content.");
+  }
+}
+
+async function generateTestCases(code) {
+  const model = genAI.getGenerativeModel({ model: "models/gemini-1.5-flash" });
+
+  const prompt = `
+You are a helpful AI. Analyze the following Python code and generate appropriate test cases using unittest framework.
+
+Code:
+\`\`\`python
+${code}
+\`\`\`
+
+Provide complete test code only.
+`;
+
+  const result = await model.generateContent(prompt);
+  const response = await result.response;
+  const testCode = response.text();
+
+  console.log("✅ Generated Test Cases:\n", testCode);
+  return testCode;
+}
+
+// Main logic
+async function main() {
+  const code = await fetchFileCode();
+  await generateTestCases(code);
+}
+
+main();
+
+
+
+
+(async () => {
+  try {
+    const names = await main();
+    console.log(names);
+  } catch (err) {
+    console.error(err.message);
+  }
+})();
+app.listen(5000, () => {
+  console.log("Server is running on http://localhost:5000");
+});
+export default app;
+
